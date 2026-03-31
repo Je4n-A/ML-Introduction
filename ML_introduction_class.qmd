@@ -1,0 +1,266 @@
+---
+title: "Introduction to Machine Learning"
+author: ""
+date: today
+format:
+  html:
+    toc: true
+    toc-depth: 3
+    theme: cosmo
+---
+
+## Overview
+
+This document is for the ML Introduction Assignment
+
+### Housekeeping
+
+```{r}
+# install packages and load
+library(tidyverse)
+
+# read dataset
+train <- read_csv("ml_data/table1_1.csv")
+test <- read_csv("ml_data/table1_2.csv")
+
+# plot
+train |>
+  ggplot(aes(x = Age, y = Salary)) +
+  geom_point() +
+  theme_bw()
+```
+
+### Plot Them
+
+```{r}
+# Plot fitted line on top of train set
+base_plot <- train |>
+  ggplot(aes(x = Age, y = Salary)) +
+  geom_point() +
+  theme_bw()
+plot_linear <- base_plot +
+  geom_smooth(method = "lm", formula = y ~ x, se = FALSE)
+plot_quad <- base_plot +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 2), se = FALSE)
+plot_poly <- base_plot +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 5), se = FALSE)
+
+plot_linear
+plot_quad
+plot_poly
+```
+
+### Fit the model, compare accuracy
+
+```{r}
+# model fit with linear regression
+model_linear <- lm(Salary ~ Age, train)
+model_quadratic <- lm(Salary ~ poly(Age, 2), train)
+model_poly <- lm(Salary ~ poly(Age, 5), train)
+```
+
+What is the train accuracy (using R-squared as metric)?
+
+```{r}
+# These are train accuracy
+summary(model_linear)$r.squared
+```
+
+```{r}
+summary(model_quadratic)$r.squared
+```
+
+```{r}
+summary(model_poly)$r.squared # best
+```
+
+### Test Them
+```{r}
+# Use trained model to predict on new data
+test <- test |>
+  mutate(
+    Predicted_sal_1 = predict(model_linear, test),
+    Predicted_sal_2 = predict(model_quadratic, test),
+    Predicted_sal_3 = predict(model_poly, test)
+  )
+print(test)
+```
+
+## Calculated R-squared
+
+```{r}
+# define r2
+r2 <- function(predicted, truth) {
+  residual_variance <- sum((truth - predicted)^2, na.rm = T)
+  total_variance <- sum((truth - mean(truth, na.rm = T))^2, na.rm = T)
+  return(1 - (residual_variance / total_variance))
+}
+```
+
+Calculate R2
+
+```{r}
+r2(test$Predicted_sal_1, test$Salary)
+```
+
+```{r}
+r2(test$Predicted_sal_2, test$Salary) # best
+```
+
+```{r}
+r2(test$Predicted_sal_3, test$Salary) # large drop
+```
+
+## Plotted fitted values on test
+
+```{r}
+base_plot <- test |>
+  ggplot(aes(x = Age)) +
+  theme_bw() +
+  geom_point(aes(y = Salary), color = "black")
+
+model1_plot <- base_plot +
+  geom_point(aes(y = Predicted_sal_1), color = "blue4") +
+  geom_smooth(
+    aes(y = Predicted_sal_1),
+    method = "lm",
+    formula = y ~ x,
+    color = "blue4",
+    se = FALSE
+  )
+model2_plot <- base_plot +
+  geom_point(aes(y = Predicted_sal_2), color = "green4") +
+  geom_smooth(
+    aes(y = Predicted_sal_2),
+    method = "lm",
+    formula = y ~ poly(x, 2),
+    color = "green4",
+    se = FALSE
+  )
+model3_plot <- base_plot +
+  geom_point(aes(y = Predicted_sal_3), color = "red4") +
+  geom_smooth(
+    aes(y = Predicted_sal_3),
+    method = "lm",
+    formula = y ~ poly(x, 5),
+    color = "red4",
+    se = FALSE
+  )
+
+model1_plot
+```
+
+```{r}
+model2_plot
+```
+
+```{r}
+model3_plot
+```
+
+# Homework Problem 
+
+## Lab problem 2
+
+### Fit 3rd and 4th order polynomial models
+
+```{r}
+# Fit models
+model_cubic <- lm(Salary ~ poly(Age, 3), data = train)
+model_quartic <- lm(Salary ~ poly(Age, 4), data = train)
+```
+
+### Train accuracy (R²)
+
+```{r}
+train_r2_cubic <- summary(model_cubic)$r.squared
+train_r2_quartic <- summary(model_quartic)$r.squared
+
+tibble(
+  Model = c("3rd Order (Cubic)", "4th Order (Quartic)"),
+  Train_R2 = c(train_r2_cubic, train_r2_quartic)
+)
+```
+
+### Predict on test set
+
+```{r}
+test <- test |>
+  mutate(
+    Predicted_sal_cubic = predict(model_cubic, newdata = test),
+    Predicted_sal_quartic = predict(model_quartic, newdata = test)
+  )
+```
+
+### Test accuracy (R²)
+
+```{r}
+test_r2_cubic <- r2(test$Predicted_sal_cubic, test$Salary)
+test_r2_quartic <- r2(test$Predicted_sal_quartic, test$Salary)
+
+tibble(
+  Model = c("3rd Order (Cubic)", "4th Order (Quartic)"),
+  Train_R2 = c(train_r2_cubic, train_r2_quartic),
+  Test_R2 = c(test_r2_cubic, test_r2_quartic)
+)
+```
+
+### Visualize fitted curves on train data
+
+```{r}
+base_plot_train <- train |>
+  ggplot(aes(x = Age, y = Salary)) +
+  geom_point() +
+  theme_bw()
+
+plot_cubic_train <- base_plot_train +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 3), se = FALSE, color = "purple4") +
+  labs(title = "3rd Order Polynomial (Train)")
+
+plot_quartic_train <- base_plot_train +
+  geom_smooth(method = "lm", formula = y ~ poly(x, 4), se = FALSE, color = "orange3") +
+  labs(title = "4th Order Polynomial (Train)")
+
+plot_cubic_train
+```
+
+```{r}
+plot_quartic_train
+```
+
+### Visualize fitted values on test data
+
+```{r}
+base_plot_test <- test |>
+  ggplot(aes(x = Age)) +
+  geom_point(aes(y = Salary), color = "black") +
+  theme_bw()
+
+model_cubic_plot <- base_plot_test +
+  geom_point(aes(y = Predicted_sal_cubic), color = "purple4") +
+  geom_smooth(
+    aes(y = Predicted_sal_cubic),
+    method = "lm", formula = y ~ poly(x, 3),
+    color = "purple4", se = FALSE
+  ) +
+  labs(title = "3rd Order Polynomial (Test)")
+
+model_quartic_plot <- base_plot_test +
+  geom_point(aes(y = Predicted_sal_quartic), color = "orange3") +
+  geom_smooth(
+    aes(y = Predicted_sal_quartic),
+    method = "lm", formula = y ~ poly(x, 4),
+    color = "orange3", se = FALSE
+  ) +
+  labs(title = "4th Order Polynomial (Test)")
+
+model_cubic_plot
+```
+
+```{r}
+model_quartic_plot
+```
+
+### Conclusion
+
+The model with the higher **test R²** generalizes better to unseen data. Comparing the two, the cubic (3rd order) model is expected to perform similarly to or better than the quartic (4th order) model, since higher-degree polynomials risk overfitting on small datasets.
