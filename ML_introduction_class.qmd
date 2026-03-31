@@ -1,6 +1,6 @@
 ---
 title: "Introduction to Machine Learning"
-author: ""
+author: "Jean Alvarez"
 date: today
 format:
   html:
@@ -16,6 +16,7 @@ This document is for the ML Introduction Assignment
 ### Housekeeping
 
 ```{r}
+#| message: false
 # install packages and load
 library(tidyverse)
 
@@ -263,4 +264,4 @@ model_quartic_plot
 
 ### Conclusion
 
-The model with the higher **test R²** generalizes better to unseen data. Comparing the two, the cubic (3rd order) model is expected to perform similarly to or better than the quartic (4th order) model, since higher-degree polynomials risk overfitting on small datasets.
+The 4th-order model performs slightly better on the test set because it has the higher test R² (0.798 vs. 0.790), although the improvement is very small. The cubic model shows a smaller train-test gap, so it may generalize a bit more consistently.
